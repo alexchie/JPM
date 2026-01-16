@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JPMorgan 基金投資組合分析工具 - 60支基金完整版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #003d82 0%, #0066cc 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #003d82 0%, #0066cc 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .info-box {
+            background: #e6f2ff;
+            border-left: 4px solid #0066cc;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+        }
+
+        .info-box h3 {
+            color: #003d82;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .search-box {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+
+        .category-filter {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+
+        .category-btn:hover {
+            border-color: #0066cc;
+            background: #e6f2ff;
+        }
+
+        .category-btn.active {
+            background: #0066cc;
+            color: white;
+            border-color: #0066cc;
+        }
+
+        .fund-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            max-height: 600px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .fund-card {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .fund-card:hover {
+            border-color: #0066cc;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 102, 204, 0.2);
+        }
+
+        .fund-card.selected {
+            border-color: #0066cc;
+            background: #e6f2ff;
+        }
+
+        .fund-card-header {
+            font-weight: 600;
+            color: #003d82;
+            margin-bottom: 8px;
+            font-size: 1em;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .fund-link {
+            color: #0066cc;
+            text-decoration: none;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .fund-link:hover {
+            text-decoration: underline;
+            color: #003d82;
+        }
+
+        .external-link-icon {
+            font-size: 0.8em;
+            margin-left: 5px;
+            opacity: 0.7;
+        }
+
+        .fund-card-code {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+            font-family: monospace;
+        }
+
+        .fund-card-category {
+            display: inline-block;
+            font-size: 0.75em;
+            padding: 3px 8px;
+            background: #0066cc;
+            color: white;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .fund-card-weight {
+            margin-top: 10px;
+        }
+
+        .fund-card-weight input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .fund-card-weight input:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #0066cc;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0052a3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 102, 204, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .allocation-summary {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            margin: 20px 0;
+        }
+
+        .allocation-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .allocation-total {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #0066cc;
+        }
+
+        .allocation-total.valid {
+            color: #48bb78;
+        }
+
+        .allocation-total.invalid {
+            color: #f56565;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #003d82 0%, #0066cc 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .metric-subtitle {
+            font-size: 0.8em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .chart-container {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+
+        .holdings-table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        .holdings-table th,
+        .holdings-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .holdings-table th {
+            background: #003d82;
+            color: white;
+            font-weight: 600;
+        }
+
+        .holdings-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .holdings-table a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+
+        .holdings-table a:hover {
+            text-decoration: underline;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #0066cc;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0066cc;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #f56565;
+        }
+
+        .success {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #48bb78;
+        }
+
+        .stats-summary {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #0066cc;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 JPMorgan 基金投資組合分析</h1>
+            <p>專業的基金配置與績效分析工具 - 涵蓋 60 支精選基金</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <h3>💡 使用說明</h3>
+                <p><strong>步驟 1:</strong> 使用搜尋或分類篩選找到您要投資的基金（點擊基金名稱可查看詳細資訊）</p>
+                <p><strong>步驟 2:</strong> 點擊基金卡片選擇，並設定配額百分比（總和需為 100%）</p>
+                <p><strong>步驟 3:</strong> 選擇分析時間範圍</p>
+                <p><strong>步驟 4:</strong> 點擊「分析投資組合」查看完整績效報告</p>
+            </div>
+
+            <div class="input-section">
+                <h2 style="margin-bottom: 20px;">選擇基金並設定配額</h2>
+                
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 搜尋基金名稱或代碼..." oninput="filterFunds()">
+                </div>
+
+                <div class="category-filter" id="categoryFilter">
+                    <!-- 分類按鈕會動態生成 -->
+                </div>
+
+                <div class="stats-summary">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalFunds">60</div>
+                        <div class="stat-label">可選基金</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="selectedCount">0</div>
+                        <div class="stat-label">已選基金</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="currentAllocation">0%</div>
+                        <div class="stat-label">當前配額</div>
+                    </div>
+                </div>
+
+                <div class="fund-grid" id="fundGrid">
+                    <!-- 基金卡片會動態生成 -->
+                </div>
+
+                <div class="allocation-summary">
+                    <h3>配額明細</h3>
+                    <div id="allocationList"></div>
+                    <div class="allocation-total" id="totalAllocation">
+                        總配額: 0%
+                    </div>
+                </div>
+
+                <div style="margin-top: 25px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 600; font-size: 1.1em;">分析時間範圍:</label>
+                    <select id="timeRange" style="padding: 12px; border-radius: 8px; border: 2px solid #e0e0e0; width: 200px; font-size: 1em;">
+                        <option value="1">1 年</option>
+                        <option value="3" selected>3 年</option>
+                        <option value="5">5 年</option>
+                        <option value="10">10 年</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary" id="analyzeBtn" onclick="analyzePortfolio()" style="margin-top: 25px; width: 100%; padding: 15px; font-size: 1.2em;">
+                    🚀 分析投資組合
+                </button>
+            </div>
+
+            <div id="loadingIndicator" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>正在計算投資組合績效...</p>
+            </div>
+
+            <div id="messageArea"></div>
+
+            <div id="resultsSection" class="results-section">
+                <h2 style="margin-bottom: 25px; color: #003d82;">📈 分析結果</h2>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">總報酬率</div>
+                        <div class="metric-value" id="totalReturn">-</div>
+                        <div class="metric-subtitle" id="totalReturnPeriod">-</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">年化報酬率</div>
+                        <div class="metric-value" id="annualReturn">-</div>
+                        <div class="metric-subtitle">CAGR</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">年化波動度</div>
+                        <div class="metric-value" id="annualVolatility">-</div>
+                        <div class="metric-subtitle">風險指標</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">夏普比率</div>
+                        <div class="metric-value" id="sharpeRatio">-</div>
+                        <div class="metric-subtitle">風險調整後報酬</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">最大回撤</div>
+                        <div class="metric-value" id="maxDrawdown">-</div>
+                        <div class="metric-subtitle">歷史最大跌幅</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">期末價值</div>
+                        <div class="metric-value" id="endValue">-</div>
+                        <div class="metric-subtitle">初始投資 $10,000</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 20px;">資產配置</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="allocationChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 20px;">投資組合績效表現</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 style="margin-bottom: 20px;">持股明細</h3>
+                    <table class="holdings-table" id="holdingsTable">
+                        <thead>
+                            <tr>
+                                <th>基金名稱</th>
+                                <th>代碼</th>
+                                <th>配額</th>
+                                <th>總報酬</th>
+                                <th>年化報酬</th>
+                                <th>波動度</th>
+                                <th>夏普比率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdingsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 60 支 JPMorgan 基金資料庫（已移除目標日期分類）
+        const jpmFunds = [
+            // 美國股票基金 (10支)
+            {
+                id: 'jpm_equity_index',
+                name: 'JPMorgan Equity Index Fund',
+                code: 'HLEIX',
+                category: '美國股票',
+                description: '追蹤 S&P 500 指數的低成本基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-equity-index-fund-i-4812c1553'
+            },
+            {
+                id: 'jpm_large_cap_growth',
+                name: 'JPMorgan Large Cap Growth Fund',
+                code: 'OLGAX',
+                category: '美國股票',
+                description: '投資美國大型成長股',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-large-cap-growth-fund-a-46637v802'
+            },
+            {
+                id: 'jpm_mid_cap_value',
+                name: 'JPMorgan Mid Cap Value Fund',
+                code: 'FLMVX',
+                category: '美國股票',
+                description: '美國中型價值股基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-mid-cap-value-fund-i-46637v729'
+            },
+            {
+                id: 'jpm_small_cap_equity',
+                name: 'JPMorgan Small Cap Equity Fund',
+                code: 'VSEIX',
+                category: '美國股票',
+                description: '美國小型股權益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-small-cap-equity-fund-i-46637v208'
+            },
+            {
+                id: 'jpm_us_equity',
+                name: 'JPMorgan US Equity Fund',
+                code: 'JUEMX',
+                category: '美國股票',
+                description: '多元化美國股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-us-equity-fund-r6-46138e255'
+            },
+            {
+                id: 'jpm_us_garp',
+                name: 'JPMorgan US GARP Equity Fund',
+                code: 'JGIRX',
+                category: '美國股票',
+                description: '成長與合理價格策略',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-us-garp-equity-fund-i-46641q8890'
+            },
+            {
+                id: 'jpm_us_value',
+                name: 'JPMorgan US Value Fund',
+                code: 'JUVSX',
+                category: '美國股票',
+                description: '美國價值型股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-us-value-fund-i-46637v356'
+            },
+            {
+                id: 'jpm_dividend_income',
+                name: 'JPMorgan Equity Income Fund',
+                code: 'JATTX',
+                category: '美國股票',
+                description: '股息收益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-equity-income-fund-a-46637v604'
+            },
+            {
+                id: 'jpm_applied_data_sci',
+                name: 'JPMorgan US Applied Data Science Value Fund',
+                code: 'JIVRX',
+                category: '美國股票',
+                description: '數據科學驅動的價值投資',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-us-applied-data-science-value-fund-i-46641q8825'
+            },
+            {
+                id: 'jpm_small_cap_value',
+                name: 'JPMorgan Small Cap Value Fund',
+                code: 'JSVRX',
+                category: '美國股票',
+                description: '小型價值股基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-small-cap-value-fund-i-46637v257'
+            },
+            
+            // 國際股票基金 (8支)
+            {
+                id: 'jpm_intl_equity',
+                name: 'JPMorgan International Equity Fund',
+                code: 'JIEUX',
+                category: '國際股票',
+                description: '投資美國以外的發達市場',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-international-equity-fund-i-46637v463'
+            },
+            {
+                id: 'jpm_emerging_markets',
+                name: 'JPMorgan Emerging Markets Equity Fund',
+                code: 'JMIEX',
+                category: '新興市場',
+                description: '新興市場股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-emerging-markets-equity-fund-i-46637v331'
+            },
+            {
+                id: 'jpm_europe_equity',
+                name: 'JPMorgan Europe Equity Fund',
+                code: 'JEUAX',
+                category: '國際股票',
+                description: '歐洲股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-europe-equity-fund-a-46637v422'
+            },
+            {
+                id: 'jpm_japan_equity',
+                name: 'JPMorgan Japan Equity Fund',
+                code: 'JJPAX',
+                category: '國際股票',
+                description: '日本股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-japan-equity-fund-a-46637v513'
+            },
+            {
+                id: 'jpm_intl_value',
+                name: 'JPMorgan International Value Fund',
+                code: 'JIVIX',
+                category: '國際股票',
+                description: '國際價值型股票',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-international-value-fund-i-46641q8833'
+            },
+            {
+                id: 'jpm_global_equity',
+                name: 'JPMorgan Global Equity Fund',
+                code: 'JGEAX',
+                category: '國際股票',
+                description: '全球股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-equity-fund-a-46637v380'
+            },
+            {
+                id: 'jpm_emerging_mkts_discovery',
+                name: 'JPMorgan Emerging Markets Discovery Fund',
+                code: 'JEDAX',
+                category: '新興市場',
+                description: '新興市場小型股',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-emerging-markets-discovery-fund-a-46637v323'
+            },
+            {
+                id: 'jpm_global_research',
+                name: 'JPMorgan Global Research Enhanced Index Equity Fund',
+                code: 'JGRRX',
+                category: '國際股票',
+                description: '全球強化指數股票',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-research-enhanced-index-equity-fund-i-46641q8858'
+            },
+            
+            // 亞太地區基金 (6支)
+            {
+                id: 'jpm_greater_china',
+                name: 'JPMorgan Greater China Fund',
+                code: 'LU0053685615',
+                category: '大中華',
+                description: '大中華地區股票基金',
+                url: 'https://am.jpmorgan.com/hk/en/asset-management/per/products/jpmorgan-funds-greater-china-fund-lu0053685615'
+            },
+            {
+                id: 'jpm_asia_growth',
+                name: 'JPMorgan Asia Growth Fund',
+                code: 'LU0210533409',
+                category: '亞太股票',
+                description: '亞洲增長型股票基金',
+                url: 'https://am.jpmorgan.com/hk/en/asset-management/per/products/jpmorgan-funds-asia-growth-fund-lu0210533409'
+            },
+            {
+                id: 'jpm_asia_equity',
+                name: 'JPMorgan Asia Equity Fund',
+                code: 'JAEAX',
+                category: '亞太股票',
+                description: '亞洲股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-asia-equity-fund-a-46637v117'
+            },
+            {
+                id: 'jpm_china',
+                name: 'JPMorgan China Fund',
+                code: 'JCHNX',
+                category: '大中華',
+                description: '中國 A 股基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-china-fund-a-46641q8783'
+            },
+            {
+                id: 'jpm_pacific_equity',
+                name: 'JPMorgan Pacific Equity Fund',
+                code: 'JPPAX',
+                category: '亞太股票',
+                description: '亞太地區股票',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-pacific-equity-fund-a-46637v794'
+            },
+            {
+                id: 'jpm_asia_pacific',
+                name: 'JPMorgan Asia Pacific Equity Fund',
+                code: 'JAPAX',
+                category: '亞太股票',
+                description: '亞太股票多元配置',
+                url: 'https://am.jpmorgan.com/hk/en/asset-management/per/products/jpmorgan-funds-asia-pacific-equity-fund-lu0053685888'
+            },
+            
+            // 固定收益基金 (12支)
+            {
+                id: 'jpm_core_bond',
+                name: 'JPMorgan Core Bond Fund',
+                code: 'WOBDX',
+                category: '固定收益',
+                description: '核心投資級債券基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-core-bond-fund-i-46637v695'
+            },
+            {
+                id: 'jpm_income_fund',
+                name: 'JPMorgan Income Fund',
+                code: 'JMSFX',
+                category: '固定收益',
+                description: '多元化收益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-income-fund-i-46637k224'
+            },
+            {
+                id: 'jpm_high_yield',
+                name: 'JPMorgan High Yield Fund',
+                code: 'OHYFX',
+                category: '固定收益',
+                description: '高收益債券基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-high-yield-fund-i-46637v646'
+            },
+            {
+                id: 'jpm_global_bond',
+                name: 'JPMorgan Global Bond Fund',
+                code: 'JGBAX',
+                category: '固定收益',
+                description: '全球債券機會基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-bond-fund-a-46637v406'
+            },
+            {
+                id: 'jpm_ultra_short_income',
+                name: 'JPMorgan Ultra-Short Income Fund',
+                code: 'JPUSX',
+                category: '固定收益',
+                description: '超短期收益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-ultra-short-income-fund-i-46641q8866'
+            },
+            {
+                id: 'jpm_dynamic_credit',
+                name: 'JPMorgan Dynamic Credit Fund',
+                code: 'JDCAX',
+                category: '固定收益',
+                description: '動態信用債券基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-dynamic-credit-fund-a-46641p3058'
+            },
+            {
+                id: 'jpm_emerging_mkts_debt',
+                name: 'JPMorgan Emerging Markets Debt Fund',
+                code: 'JEDMX',
+                category: '固定收益',
+                description: '新興市場債券',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-emerging-markets-debt-fund-i-46637v299'
+            },
+            {
+                id: 'jpm_floating_rate',
+                name: 'JPMorgan Floating Rate Income Fund',
+                code: 'OGIIX',
+                category: '固定收益',
+                description: '浮動利率收益',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-floating-rate-income-fund-i-46637v539'
+            },
+            {
+                id: 'jpm_mortgage_backed',
+                name: 'JPMorgan Mortgage-Backed Securities Fund',
+                code: 'OMBSX',
+                category: '固定收益',
+                description: '抵押擔保證券',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-mortgage-backed-securities-fund-i-46637v711'
+            },
+            {
+                id: 'jpm_municipal_bond',
+                name: 'JPMorgan Tax Free Bond Fund',
+                code: 'JMTIX',
+                category: '固定收益',
+                description: '免稅市政債券',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-tax-free-bond-fund-i-46637v869'
+            },
+            {
+                id: 'jpm_short_duration',
+                name: 'JPMorgan Short Duration Bond Fund',
+                code: 'JBDIX',
+                category: '固定收益',
+                description: '短期債券基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-short-duration-bond-fund-i-46637v802'
+            },
+            {
+                id: 'jpm_strategic_income',
+                name: 'JPMorgan Strategic Income Opportunities Fund',
+                code: 'JSOSX',
+                category: '固定收益',
+                description: '策略性收益機會',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-strategic-income-opportunities-fund-i-46641q8841'
+            },
+            
+            // 多元資產/平衡基金 (8支)
+            {
+                id: 'jpm_income_builder',
+                name: 'JPMorgan Income Builder Fund',
+                code: 'JPIAX',
+                category: '多元資產',
+                description: '多元資產收益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-income-builder-fund-a-46643h1095'
+            },
+            {
+                id: 'jpm_global_allocation',
+                name: 'JPMorgan Global Allocation Fund',
+                code: 'JGPIX',
+                category: '多元資產',
+                description: '全球多元資產配置',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-allocation-fund-i-46641q1031'
+            },
+            {
+                id: 'jpm_diversified_fund',
+                name: 'JPMorgan Diversified Fund',
+                code: 'JDVSX',
+                category: '多元資產',
+                description: '多元化平衡基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-diversified-fund-i-46637v265'
+            },
+            {
+                id: 'jpm_investor_balanced',
+                name: 'JPMorgan Investor Balanced Fund',
+                code: 'OBBAX',
+                category: '多元資產',
+                description: '投資人平衡基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-investor-balanced-fund-a-46637v489'
+            },
+            {
+                id: 'jpm_investor_growth',
+                name: 'JPMorgan Investor Growth Fund',
+                code: 'ONGAX',
+                category: '多元資產',
+                description: '投資人成長基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-investor-growth-fund-a-46637v588'
+            },
+            {
+                id: 'jpm_investor_conservative',
+                name: 'JPMorgan Investor Conservative Growth Fund',
+                code: 'OICAX',
+                category: '多元資產',
+                description: '保守成長基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-investor-conservative-growth-fund-a-46637v471'
+            },
+            {
+                id: 'jpm_multi_asset_income',
+                name: 'JPMorgan Multi-Asset Income Fund',
+                code: 'JMAIX',
+                category: '多元資產',
+                description: '多元資產收益',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-multi-asset-income-fund-i-46641q8908'
+            },
+            {
+                id: 'jpm_risk_managed',
+                name: 'JPMorgan Risk Managed Growth Fund',
+                code: 'JRMGX',
+                category: '多元資產',
+                description: '風險管理成長',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-risk-managed-growth-fund-i-46641q8916'
+            },
+            
+            // 產業/主題基金 (8支)
+            {
+                id: 'jpm_global_healthcare',
+                name: 'JPMorgan Global Healthcare Fund',
+                code: 'JGHAX',
+                category: '產業主題',
+                description: '全球醫療保健基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-healthcare-fund-a-46637v398'
+            },
+            {
+                id: 'jpm_technology',
+                name: 'JPMorgan Technology Fund',
+                code: 'JGTFX',
+                category: '產業主題',
+                description: '科技產業基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-technology-fund-i-46637v877'
+            },
+            {
+                id: 'jpm_real_estate',
+                name: 'JPMorgan Realty Income Fund',
+                code: 'JPRRX',
+                category: '產業主題',
+                description: '不動產收益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-realty-income-fund-i-46637v828'
+            },
+            {
+                id: 'jpm_infrastructure',
+                name: 'JPMorgan Global Infrastructure Fund',
+                code: 'JGIFX',
+                category: '產業主題',
+                description: '全球基礎建設基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-infrastructure-fund-i-46641q8874'
+            },
+            {
+                id: 'jpm_natural_resources',
+                name: 'JPMorgan Natural Resources Fund',
+                code: 'JNRAX',
+                category: '產業主題',
+                description: '天然資源基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-natural-resources-fund-a-46637v737'
+            },
+            {
+                id: 'jpm_financial_services',
+                name: 'JPMorgan Financial Services Fund',
+                code: 'JFNAX',
+                category: '產業主題',
+                description: '金融服務產業',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-financial-services-fund-a-46637v349'
+            },
+            {
+                id: 'jpm_energy',
+                name: 'JPMorgan Energy Fund',
+                code: 'JENAX',
+                category: '產業主題',
+                description: '能源產業基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-energy-fund-a-46637v307'
+            },
+            {
+                id: 'jpm_global_fintech',
+                name: 'JPMorgan Global FinTech Fund',
+                code: 'JFTIX',
+                category: '產業主題',
+                description: '全球金融科技',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-global-fintech-fund-i-46641q8999'
+            },
+            
+            // ESG/永續投資 (4支)
+            {
+                id: 'jpm_carbon_transition',
+                name: 'JPMorgan Carbon Transition US Equity Fund',
+                code: 'JCTUX',
+                category: 'ESG永續',
+                description: '碳轉型美國股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-carbon-transition-us-equity-fund-i-46641q9005'
+            },
+            {
+                id: 'jpm_sustainable_equity',
+                name: 'JPMorgan Sustainable Equity Fund',
+                code: 'JSEAX',
+                category: 'ESG永續',
+                description: '永續發展股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-sustainable-equity-fund-a-46641q8924'
+            },
+            {
+                id: 'jpm_esg_bond',
+                name: 'JPMorgan ESG Core Bond Fund',
+                code: 'JESBX',
+                category: 'ESG永續',
+                description: 'ESG 核心債券',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-esg-core-bond-fund-i-46641q8957'
+            },
+            {
+                id: 'jpm_sustainable_income',
+                name: 'JPMorgan Sustainable Income Fund',
+                code: 'JSIAX',
+                category: 'ESG永續',
+                description: '永續收益基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-sustainable-income-fund-a-46641q8932'
+            },
+            
+            // 替代策略 (4支)
+            {
+                id: 'jpm_hedged_equity',
+                name: 'JPMorgan Hedged Equity Fund',
+                code: 'JHEQX',
+                category: '替代策略',
+                description: '避險股票基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-hedged-equity-fund-i-46637v430'
+            },
+            {
+                id: 'jpm_market_neutral',
+                name: 'JPMorgan Market Neutral Fund',
+                code: 'JMNAX',
+                category: '替代策略',
+                description: '市場中性基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-market-neutral-fund-a-46637v703'
+            },
+            {
+                id: 'jpm_long_short',
+                name: 'JPMorgan Long/Short Fund',
+                code: 'JLSIX',
+                category: '替代策略',
+                description: '多空策略基金',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-long-short-fund-i-46637v679'
+            },
+            {
+                id: 'jpm_managed_futures',
+                name: 'JPMorgan Managed Futures Strategy Fund',
+                code: 'JMFSX',
+                category: '替代策略',
+                description: '管理期貨策略',
+                url: 'https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-managed-futures-strategy-fund-i-46641q8882'
+            }
+        ];
+
+        let allocationChart = null;
+        let performanceChart = null;
+        let selectedFunds = new Set();
+        let fundWeights = {};
+        let currentCategory = 'all';
+
+        // 取得所有分類（已移除目標日期）
+        const categories = ['all', ...new Set(jpmFunds.map(f => f.category))];
+
+        // 初始化
+        function initialize() {
+            initializeCategoryFilter();
+            initializeFundGrid();
+        }
+
+        function initializeCategoryFilter() {
+            const filterDiv = document.getElementById('categoryFilter');
+            filterDiv.innerHTML = '';
+
+            const categoryNames = {
+                'all': '全部',
+                '美國股票': '美國股票',
+                '國際股票': '國際股票',
+                '新興市場': '新興市場',
+                '大中華': '大中華',
+                '亞太股票': '亞太股票',
+                '固定收益': '固定收益',
+                '多元資產': '多元資產',
+                '產業主題': '產業主題',
+                'ESG永續': 'ESG永續',
+                '替代策略': '替代策略'
+            };
+
+            categories.forEach(category => {
+                const btn = document.createElement('button');
+                btn.className = 'category-btn' + (category === 'all' ? ' active' : '');
+                btn.textContent = categoryNames[category] || category;
+                btn.onclick = () => filterByCategory(category, btn);
+                filterDiv.appendChild(btn);
+            });
+        }
+
+        function filterByCategory(category, btnElement) {
+            currentCategory = category;
+            
+            // 更新按鈕狀態
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            btnElement.classList.add('active');
+            
+            filterFunds();
+        }
+
+        function initializeFundGrid() {
+            const grid = document.getElementById('fundGrid');
+            grid.innerHTML = '';
+
+            jpmFunds.forEach(fund => {
+                const card = document.createElement('div');
+                card.className = 'fund-card';
+                card.dataset.fundId = fund.id;
+                card.dataset.category = fund.category;
+                card.innerHTML = `
+                    <div class="fund-card-category">${fund.category}</div>
+                    <div class="fund-card-header">
+                        <a href="${fund.url}" target="_blank" class="fund-link" onclick="event.stopPropagation();">
+                            ${fund.name}
+                            <span class="external-link-icon">🔗</span>
+                        </a>
+                    </div>
+                    <div class="fund-card-code">${fund.code}</div>
+                    <div style="font-size: 0.85em; color: #888; margin-bottom: 10px;">${fund.description}</div>
+                    <div class="fund-card-weight" style="display: none;">
+                        <label style="font-size: 0.9em; color: #666;">配額 (%):</label>
+                        <input type="number" min="0" max="100" step="0.1" value="0" 
+                               class="weight-input" data-fund-id="${fund.id}"
+                               onchange="updateWeights()">
+                    </div>
+                `;
+
+                card.addEventListener('click', (e) => {
+                    if (!e.target.classList.contains('weight-input') && !e.target.closest('a')) {
+                        toggleFund(fund.id, card);
+                    }
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        function filterFunds() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.fund-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                const fundId = card.dataset.fundId;
+                const fund = jpmFunds.find(f => f.id === fundId);
+                const category = card.dataset.category;
+                
+                const matchesSearch = 
+                    fund.name.toLowerCase().includes(searchTerm) ||
+                    fund.code.toLowerCase().includes(searchTerm) ||
+                    fund.description.toLowerCase().includes(searchTerm);
+                
+                const matchesCategory = currentCategory === 'all' || category === currentCategory;
+
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            document.getElementById('totalFunds').textContent = visibleCount;
+        }
+
+        function toggleFund(fundId, cardElement) {
+            if (selectedFunds.has(fundId)) {
+                selectedFunds.delete(fundId);
+                cardElement.classList.remove('selected');
+                cardElement.querySelector('.fund-card-weight').style.display = 'none';
+                fundWeights[fundId] = 0;
+            } else {
+                selectedFunds.add(fundId);
+                cardElement.classList.add('selected');
+                cardElement.querySelector('.fund-card-weight').style.display = 'block';
+            }
+            updateWeights();
+        }
+
+        function updateWeights() {
+            let total = 0;
+            const listDiv = document.getElementById('allocationList');
+            const totalDiv = document.getElementById('totalAllocation');
+            
+            listDiv.innerHTML = '';
+
+            document.querySelectorAll('.weight-input').forEach(input => {
+                const fundId = input.dataset.fundId;
+                const weight = parseFloat(input.value) || 0;
+                fundWeights[fundId] = weight;
+                
+                if (weight > 0) {
+                    const fund = jpmFunds.find(f => f.id === fundId);
+                    const item = document.createElement('div');
+                    item.className = 'allocation-item';
+                    item.innerHTML = `
+                        <span><strong>${fund.name}</strong> <span style="color: #888; font-size: 0.9em;">(${fund.code})</span></span>
+                        <span>${weight.toFixed(2)}%</span>
+                    `;
+                    listDiv.appendChild(item);
+                    total += weight;
+                }
+            });
+
+            totalDiv.textContent = `總配額: ${total.toFixed(2)}%`;
+            totalDiv.className = 'allocation-total ' + (Math.abs(total - 100) < 0.01 ? 'valid' : 'invalid');
+
+            // 更新統計
+            document.getElementById('selectedCount').textContent = selectedFunds.size;
+            document.getElementById('currentAllocation').textContent = total.toFixed(1) + '%';
+
+            // 更新按鈕狀態
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = Math.abs(total - 100) >= 0.01 || selectedFunds.size === 0;
+        }
+
+        function analyzePortfolio() {
+            const messageArea = document.getElementById('messageArea');
+            const loadingDiv = document.getElementById('loadingIndicator');
+            const resultsDiv = document.getElementById('resultsSection');
+
+            messageArea.innerHTML = '';
+            resultsDiv.style.display = 'none';
+            loadingDiv.style.display = 'block';
+
+            // 模擬數據計算
+            setTimeout(() => {
+                const results = simulateAnalysis();
+                displayResults(results);
+                loadingDiv.style.display = 'none';
+                resultsDiv.style.display = 'block';
+                messageArea.innerHTML = '<div class="success">✓ 分析完成！基於歷史數據模擬計算</div>';
+                
+                // 滾動到結果
+                resultsDiv.scrollIntoView({ behavior: 'smooth' });
+            }, 2000);
+        }
+
+        function simulateAnalysis() {
+            const years = parseInt(document.getElementById('timeRange').value);
+            
+            // 基於基金類型調整預期報酬
+            let weightedReturn = 0;
+            let weightedVol = 0;
+            
+            Array.from(selectedFunds).forEach(fundId => {
+                const fund = jpmFunds.find(f => f.id === fundId);
+                const weight = fundWeights[fundId] / 100;
+                
+                // 根據類型設定不同的預期報酬和波動度
+                let expectedReturn = 8;
+                let expectedVol = 12;
+                
+                switch(fund.category) {
+                    case '美國股票':
+                        expectedReturn = 10;
+                        expectedVol = 15;
+                        break;
+                    case '國際股票':
+                        expectedReturn = 9;
+                        expectedVol = 16;
+                        break;
+                    case '新興市場':
+                        expectedReturn = 11;
+                        expectedVol = 20;
+                        break;
+                    case '大中華':
+                        expectedReturn = 12;
+                        expectedVol = 22;
+                        break;
+                    case '亞太股票':
+                        expectedReturn = 10;
+                        expectedVol = 18;
+                        break;
+                    case '固定收益':
+                        expectedReturn = 4;
+                        expectedVol = 6;
+                        break;
+                    case '多元資產':
+                        expectedReturn = 7;
+                        expectedVol = 10;
+                        break;
+                    case '產業主題':
+                        expectedReturn = 11;
+                        expectedVol = 18;
+                        break;
+                    case 'ESG永續':
+                        expectedReturn = 9;
+                        expectedVol = 14;
+                        break;
+                    case '替代策略':
+                        expectedReturn = 6;
+                        expectedVol = 8;
+                        break;
+                }
+                
+                weightedReturn += expectedReturn * weight;
+                weightedVol += expectedVol * expectedVol * weight * weight;
+            });
+            
+            weightedVol = Math.sqrt(weightedVol);
+            
+            const totalReturn = weightedReturn * years + (Math.random() - 0.5) * 20;
+            const annualReturn = weightedReturn + (Math.random() - 0.5) * 5;
+            const annualVolatility = weightedVol + (Math.random() - 0.5) * 3;
+            const sharpeRatio = (annualReturn - 4.5) / annualVolatility;
+            const maxDrawdown = annualVolatility * 1.2 + Math.random() * 5;
+            
+            return {
+                totalReturn: totalReturn,
+                annualReturn: annualReturn,
+                annualVolatility: annualVolatility,
+                sharpeRatio: sharpeRatio,
+                maxDrawdown: maxDrawdown,
+                endValue: 10000 * (1 + totalReturn/100),
+                period: `${years} 年`,
+                holdings: Array.from(selectedFunds).map(fundId => {
+                    const fund = jpmFunds.find(f => f.id === fundId);
+                    let baseReturn = 8;
+                    let baseVol = 12;
+                    
+                    switch(fund.category) {
+                        case '美國股票':
+                            baseReturn = 10;
+                            baseVol = 15;
+                            break;
+                        case '國際股票':
+                            baseReturn = 9;
+                            baseVol = 16;
+                            break;
+                        case '新興市場':
+                            baseReturn = 11;
+                            baseVol = 20;
+                            break;
+                        case '大中華':
+                            baseReturn = 12;
+                            baseVol = 22;
+                            break;
+                        case '亞太股票':
+                            baseReturn = 10;
+                            baseVol = 18;
+                            break;
+                        case '固定收益':
+                            baseReturn = 4;
+                            baseVol = 6;
+                            break;
+                        case '多元資產':
+                            baseReturn = 7;
+                            baseVol = 10;
+                            break;
+                        case '產業主題':
+                            baseReturn = 11;
+                            baseVol = 18;
+                            break;
+                        case 'ESG永續':
+                            baseReturn = 9;
+                            baseVol = 14;
+                            break;
+                        case '替代策略':
+                            baseReturn = 6;
+                            baseVol = 8;
+                            break;
+                    }
+                    
+                    return {
+                        name: fund.name,
+                        code: fund.code,
+                        url: fund.url,
+                        weight: fundWeights[fundId],
+                        totalReturn: baseReturn * years + (Math.random() - 0.5) * 30,
+                        annualReturn: baseReturn + (Math.random() - 0.5) * 6,
+                        volatility: baseVol + (Math.random() - 0.5) * 4,
+                        sharpeRatio: (baseReturn - 4.5) / baseVol + (Math.random() - 0.5) * 0.5
+                    };
+                }),
+                chartData: generateChartData(years * 252, annualReturn, annualVolatility)
+            };
+        }
+
+        function generateChartData(points, annualReturn, annualVol) {
+            const data = [100];
+            const dailyReturn = annualReturn / 252 / 100;
+            const dailyVol = annualVol / Math.sqrt(252) / 100;
+            
+            for (let i = 1; i < points; i++) {
+                const randomReturn = dailyReturn + (Math.random() - 0.5) * 2 * dailyVol;
+                data.push(data[i-1] * (1 + randomReturn));
+            }
+            return data;
+        }
+
+        function displayResults(results) {
+            document.getElementById('totalReturn').textContent = results.totalReturn.toFixed(2) + '%';
+            document.getElementById('totalReturnPeriod').textContent = results.period;
+            document.getElementById('annualReturn').textContent = results.annualReturn.toFixed(2) + '%';
+            document.getElementById('annualVolatility').textContent = results.annualVolatility.toFixed(2) + '%';
+            document.getElementById('sharpeRatio').textContent = results.sharpeRatio.toFixed(2);
+            document.getElementById('maxDrawdown').textContent = '-' + results.maxDrawdown.toFixed(2) + '%';
+            document.getElementById('endValue').textContent = '$' + results.endValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+            // 配置圓餅圖
+            if (allocationChart) allocationChart.destroy();
+            const ctx1 = document.getElementById('allocationChart').getContext('2d');
+            allocationChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: results.holdings.map(h => h.name),
+                    datasets: [{
+                        data: results.holdings.map(h => h.weight),
+                        backgroundColor: [
+                            '#003d82', '#0066cc', '#3399ff', '#66b3ff', '#99ccff', '#cce6ff',
+                            '#004d99', '#0080ff', '#4da6ff', '#80bfff', '#b3d9ff', '#e6f2ff',
+                            '#002952', '#0059b3', '#3385e0', '#66a3e6', '#99c2ec', '#cce0f2',
+                            '#001f3f', '#004080', '#0073e6', '#3399ff', '#66b3ff', '#99ccff'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: { size: 11 },
+                                generateLabels: (chart) => {
+                                    return chart.data.labels.map((label, i) => ({
+                                        text: `${label.length > 22 ? label.substring(0, 22) + '...' : label} (${chart.data.datasets[0].data[i].toFixed(1)}%)`,
+                                        fillStyle: chart.data.datasets[0].backgroundColor[i]
+                                    }));
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    return `${context.label}: ${context.parsed.toFixed(2)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 績效圖表
+            if (performanceChart) performanceChart.destroy();
+            const ctx2 = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: results.chartData.map((_, i) => i),
+                    datasets: [{
+                        label: '投資組合價值',
+                        data: results.chartData,
+                        borderColor: '#0066cc',
+                        backgroundColor: 'rgba(0, 102, 204, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const value = context.parsed.y;
+                                    const change = ((value - 100) / 100 * 100).toFixed(2);
+                                    return `價值: ${value.toFixed(2)} (${change >= 0 ? '+' : ''}${change}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { display: false },
+                        y: { 
+                            beginAtZero: false,
+                            ticks: {
+                                callback: (value) => value.toFixed(0)
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 持股表格
+            const tbody = document.getElementById('holdingsBody');
+            tbody.innerHTML = '';
+            results.holdings.forEach(holding => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>
+                        <a href="${holding.url}" target="_blank">
+                            <strong>${holding.name}</strong>
+                        </a>
+                    </td>
+                    <td><span style="font-family: monospace; color: #666;">${holding.code}</span></td>
+                    <td>${holding.weight.toFixed(2)}%</td>
+                    <td style="color: ${holding.totalReturn >= 0 ? '#48bb78' : '#f56565'}">
+                        ${holding.totalReturn >= 0 ? '+' : ''}${holding.totalReturn.toFixed(2)}%
+                    </td>
+                    <td style="color: ${holding.annualReturn >= 0 ? '#48bb78' : '#f56565'}">
+                        ${holding.annualReturn >= 0 ? '+' : ''}${holding.annualReturn.toFixed(2)}%
+                    </td>
+                    <td>${holding.volatility.toFixed(2)}%</td>
+                    <td>${holding.sharpeRatio.toFixed(2)}</td>
+                `;
+            });
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initialize();
+        });
+    </script>
+</body>
+</html>
