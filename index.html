@@ -1129,10 +1129,7 @@
                 card.innerHTML = `
                     <div class="fund-card-category">${fund.category}</div>
                     <div class="fund-card-header">
-                        <a href="${fund.url}" target="_blank" class="fund-link" onclick="event.stopPropagation();">
-                            ${fund.name}
-                            <span class="external-link-icon">🔗</span>
-                        </a>
+                        ${fund.name}
                     </div>
                     <div class="fund-card-code">${fund.code}</div>
                     <div style="font-size: 0.85em; color: #888; margin-bottom: 10px;">${fund.description}</div>
@@ -1145,7 +1142,7 @@
                 `;
 
                 card.addEventListener('click', (e) => {
-                    if (!e.target.classList.contains('weight-input') && !e.target.closest('a')) {
+                    if (!e.target.classList.contains('weight-input')) {
                         toggleFund(fund.id, card);
                     }
                 });
@@ -1513,9 +1510,7 @@
                 const row = tbody.insertRow();
                 row.innerHTML = `
                     <td>
-                        <a href="${holding.url}" target="_blank">
-                            <strong>${holding.name}</strong>
-                        </a>
+                        <strong>${holding.name}</strong>
                     </td>
                     <td><span style="font-family: monospace; color: #666;">${holding.code}</span></td>
                     <td>${holding.weight.toFixed(2)}%</td>
